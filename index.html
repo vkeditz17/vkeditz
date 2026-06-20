@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VKEDITZ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#0a0d0a;
+    --void-2:#10140f;
+    --green:#39ff7a;
+    --green-dim:#1c8b46;
+    --red:#ff3b3b;
+    --ash:#8a9388;
+    --off:#eef0ec;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+
+  html,body{
+    background:var(--void);
+    color:var(--off);
+    font-family:'Inter',sans-serif;
+    overflow-x:hidden;
+    height:100%;
+  }
+
+  body{
+    position:relative;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+  }
+
+  /* faint scanline texture across the whole page */
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    background:repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.025) 0px,
+      rgba(255,255,255,0.025) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    z-index:5;
+  }
+
+  /* subtle vignette */
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    background:radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(0,0,0,0.55) 100%);
+    z-index:4;
+  }
+
+  .stage{
+    position:relative;
+    z-index:10;
+    width:100%;
+    max-width:1100px;
+    margin:0 auto;
+    padding:6vh 6vw;
+    display:flex;
+    flex-direction:column;
+    gap:3.5rem;
+  }
+
+  /* eyebrow line: terminal path */
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.78rem;
+    letter-spacing:0.08em;
+    color:var(--green-dim);
+    display:flex;
+    align-items:center;
+    gap:0.6rem;
+  }
+  .eyebrow .dot{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--red);
+    box-shadow:0 0 8px var(--red);
+    animation:pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{opacity:1;}
+    50%{opacity:0.35;}
+  }
+
+  /* HERO: split identity */
+  .hero{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    align-items:center;
+    gap:2.5rem;
+    position:relative;
+  }
+
+  .hero-divider{
+    position:absolute;
+    left:50%;
+    top:-10%;
+    height:120%;
+    width:1px;
+    background:linear-gradient(to bottom, transparent, var(--ash), transparent);
+    opacity:0.35;
+  }
+
+  .name-block{
+    font-family:'JetBrains Mono',monospace;
+    font-weight:800;
+    line-height:0.92;
+    font-size:clamp(2.6rem, 8vw, 5.6rem);
+    color:var(--green);
+    text-shadow:0 0 18px rgba(57,255,122,0.35);
+    letter-spacing:-0.02em;
+  }
+
+  .name-block .cursor{
+    display:inline-block;
+    width:0.55em;
+    background:var(--green);
+    margin-left:0.08em;
+    animation:blink 1s steps(1) infinite;
+    box-shadow:0 0 12px rgba(57,255,122,0.6);
+  }
+  @keyframes blink{
+    0%,49%{opacity:1;}
+    50%,100%{opacity:0;}
+  }
+
+  .tagline{
+    margin-top:1rem;
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.95rem;
+    color:var(--ash);
+  }
+  .tagline .accent{color:var(--red);}
+
+  /* right side: timeline / scrub visual */
+  .editor-side{
+    display:flex;
+    flex-direction:column;
+    gap:0.9rem;
+  }
+
+  .clip-row{
+    display:flex;
+    gap:3px;
+    height:34px;
+  }
+  .clip{
+    flex:1;
+    background:linear-gradient(180deg, rgba(57,255,122,0.18), rgba(57,255,122,0.04));
+    border:1px solid rgba(57,255,122,0.25);
+    border-radius:2px;
+    position:relative;
+    overflow:hidden;
+  }
+  .clip::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:repeating-linear-gradient(
+      90deg, rgba(255,255,255,0.05) 0 2px, transparent 2px 6px
+    );
+  }
+  .clip.cut{
+    border-color:rgba(255,59,59,0.5);
+    background:linear-gradient(180deg, rgba(255,59,59,0.16), rgba(255,59,59,0.03));
+  }
+
+  .scrub-track{
+    position:relative;
+    height:3px;
+    background:rgba(138,147,136,0.25);
+    border-radius:2px;
+    overflow:hidden;
+  }
+  .scrub-fill{
+    position:absolute;
+    left:0;top:0;bottom:0;
+    width:38%;
+    background:var(--green);
+    box-shadow:0 0 10px var(--green);
+    animation:scrub 5s ease-in-out infinite;
+  }
+  @keyframes scrub{
+    0%{width:8%;}
+    50%{width:72%;}
+    100%{width:8%;}
+  }
+
+  .meta-row{
+    display:flex;
+    justify-content:space-between;
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.72rem;
+    color:var(--ash);
+    letter-spacing:0.04em;
+  }
+
+  /* bottom identity strip */
+  .strip{
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.85rem;
+    color:var(--ash);
+    border-top:1px solid rgba(138,147,136,0.18);
+    padding-top:1.4rem;
+    display:flex;
+    flex-wrap:wrap;
+    gap:0.5rem 1.6rem;
+  }
+  .strip span{color:var(--off);}
+  .strip .sep{color:var(--green-dim);}
+
+  @media (max-width:760px){
+    .hero{grid-template-columns:1fr;gap:3rem;}
+    .hero-divider{display:none;}
+    .name-block{font-size:clamp(2.4rem,12vw,3.6rem);}
+  }
+</style>
+</head>
+<body>
+
+  <div class="stage">
+
+    <div class="eyebrow">
+      <span class="dot"></span>
+      root@vkeditz:~$ whoami
+    </div>
+
+    <div class="hero">
+      <div class="hero-divider"></div>
+
+      <div>
+        <div class="name-block">VK<br>EDITZ<span class="cursor">&nbsp;</span></div>
+        <div class="tagline">
+          breaking systems <span class="accent">//</span> cutting frames<br>
+          NetHunter on one screen, timeline on the other
+        </div>
+      </div>
+
+      <div class="editor-side">
+        <div class="clip-row">
+          <div class="clip"></div>
+          <div class="clip cut"></div>
+          <div class="clip"></div>
+          <div class="clip"></div>
+          <div class="clip cut"></div>
+          <div class="clip"></div>
+        </div>
+        <div class="scrub-track">
+          <div class="scrub-fill"></div>
+        </div>
+        <div class="meta-row">
+          <span>00:00:14:02</span>
+          <span>EXPORTING_IDENTITY.MOV</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="strip">
+      <span>Penetration</span> testing <span class="sep">/</span>
+      <span>Android</span> internals <span class="sep">/</span>
+      <span>Video</span> editing <span class="sep">/</span>
+      <span>Sound</span> design
+    </div>
+
+  </div>
+
+</body>
+</html>
